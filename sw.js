@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dusk-curve-v5.0-pwa-1';
+const CACHE_NAME = 'dusk-curve-v5.1-pwa-ergo';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
