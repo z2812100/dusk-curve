@@ -1,0 +1,21 @@
+{
+  "name": "暮色弯道 Ⅴ · AFTERGLOW",
+  "short_name": "暮色弯道",
+  "description": "《暮色弯道 5.0》原生 WebGL2 节拍漂移赛车游戏（Codex 作品），支持电脑键盘与手机多点触控及离线游玩。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0920",
+  "theme_color": "#0b0920",
+  "lang": "zh-CN",
+  "categories": ["games", "racing"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
