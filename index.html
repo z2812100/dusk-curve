@@ -169,8 +169,12 @@ h1 i{width:1.25em;background:linear-gradient(90deg,#fff395 14%,transparent 14% 2
 nav{top:max(3.5vh,env(safe-area-inset-top),12px);right:max(3vw,env(safe-area-inset-right),18px)}
 #pauseBtn{right:max(2vw,env(safe-area-inset-right),12px);top:max(3vh,env(safe-area-inset-top),12px)}
 #touch{bottom:max(3vh,env(safe-area-inset-bottom),16px);padding:0 max(3vw,env(safe-area-inset-right),18px) 0 max(3vw,env(safe-area-inset-left),18px)}
-#touch .pad{pointer-events:auto;touch-action:none;padding:6px;border-radius:999px;background:#0d0a2468;border:1px solid #ffffff26;backdrop-filter:blur(4px);gap:.48em}
-#touch button{-webkit-touch-callout:none;pointer-events:none}
+#touch .pad{pointer-events:auto;touch-action:none;padding:6px;border-radius:999px;background:#0d0a2468;border:1px solid #ffffff26;backdrop-filter:blur(4px);gap:.48em;position:relative}
+#steerKnob{position:absolute;left:34%;top:10%;width:32%;height:80%;border-radius:999px;background:radial-gradient(circle,#ffca4659,#65f5fa1f);border:1.5px solid #ffca46bf;pointer-events:none;opacity:.46;transition:opacity .12s}
+#touch button{-webkit-touch-callout:none;pointer-events:none;position:relative;z-index:1}
+#touch button.coach-pulse{box-shadow:0 0 0 5px #ffca46b8,0 0 22px #ffca46;border-color:#ffca46!important;background:#ff992d99}
+#gyroBtn{position:absolute;right:max(2vw,env(safe-area-inset-right),12px);top:calc(max(3vh,env(safe-area-inset-top),12px) + 3.4em);z-index:2;padding:.46em .72em;background:#100c2fac;border:1px solid #fff3;border-radius:999px;font-size:.76em}
+#gyroBtn.on{border-color:#65f5fa;color:#65f5fa;background:#0d2238e6;box-shadow:0 0 12px #65f5fa44}
 #assistToggle{padding:.48em .85em!important;border-radius:999px!important;font-size:.82em;letter-spacing:.04em;border:1px solid #65f5fa99!important;color:#65f5fa;background:#0f1933cc!important}
 #assistToggle.arcade{border-color:#ffca4688!important;color:#ffca46;background:#1e132acc!important}
 @media(max-aspect-ratio:1/1){#touch button{width:clamp(64px,16.5vw,92px);height:clamp(64px,16.5vw,92px);font-size:1.18em}#assistToggle{font-size:11px;padding:.45em .72em!important}#brand .bpm-tag{display:none}}
@@ -192,9 +196,9 @@ nav{top:max(3.5vh,env(safe-area-inset-top),12px);right:max(3vw,env(safe-area-ins
 <div id="badge">05 ROUTES　/　VOL. 05</div>
 </div>
 <div id="garage" hidden></div><div id="photo" hidden></div>
-<div id="race" hidden><button id="pauseBtn" title="暂停 P"></button>
+<div id="race" hidden><button id="gyroBtn" hidden title="重力感应倾斜转向（点击开启/重新校准零点）">陀螺仪</button><button id="pauseBtn" title="暂停 P"></button>
 <div id="transport" hidden><div class="row"><button id="holdReplay" title="暂停回放">Ⅱ</button><div id="inputs"><kbd>←</kbd><kbd>→</kbd><kbd>刹车</kbd><kbd>漂移</kbd></div><em id="meter"></em><button id="branch">接管</button><button id="speedReplay" title="回放速度">1×</button></div><input id="scrub" type="range" min="0" max="1000" aria-label="回放进度"></div>
-<div class="row" hidden id="touch"><div class="row pad" id="steerPad"><button data-bit="1">◀</button><button data-bit="2">▶</button></div><div class="row pad" id="actPad"><button data-bit="4">刹车</button><button data-bit="8">漂移</button></div></div></div>
+<div class="row" hidden id="touch"><div class="row pad" id="steerPad"><i id="steerKnob"></i><button data-bit="1">◀</button><button data-bit="2">▶</button></div><div class="row pad" id="actPad"><button data-bit="4">刹车</button><button data-bit="8">漂移</button></div></div></div>
 <div id="sheet" hidden><div class="panel" id="panel"></div></div><div id="flash" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <div id="error" hidden>本作需要 WebGL 2。请打开浏览器硬件加速，使用新版 Edge 或 Chrome 重新打开。</div>
@@ -1565,13 +1569,24 @@ function hud(s,view,scene,countdown){
  if(!mobile)text(bpm(tr)+' BPM',c-bw-16,y0,12,col,'right',true);
  if(!mobile)text('SYNC ×'+s.beat,c+bw+16,y0,12,col,'left',true)
  }
- let holdingDrift=!!(controls()&8);
- let status=boost?'涡轮   '+s.boost.toFixed(1)+' s':s.lock>0?'冷却   '+s.lock.toFixed(1)+' s':s.phase?(s.charge>=.9?'完美 · 松开加速！':ready?'松开加速':'漂移蓄力')+'   '+Math.floor(s.charge*100)+'%':holdingDrift?(s.v<=(s.ez?21:28)?'提速后自动起漂':s.ez?'入弯自动起漂…':'入弯并同向转向起漂'):t<11?(mobile?'左滑转向 · 弯中按漂移':touch?'左手滑动转向 · 入弯按住漂移':'← → 转向 · 入弯按住空格漂移'):'漂移就绪';
+ let holdingDrift=!!(controls()&8),ana=currentAnalogSteer();
+ let status=boost?'涡轮   '+s.boost.toFixed(1)+' s':s.lock>0?'冷却   '+s.lock.toFixed(1)+' s':s.phase?(s.charge>=.9?'完美 · 松开加速！':ready?'松开加速':'漂移蓄力')+'   '+Math.floor(s.charge*100)+'%':holdingDrift?(s.v<=(s.ez?21:28)?'提速后起漂':s.ez?'入弯自动起漂…':'入弯同向起漂'):t<11?(gyroOn?'倾斜手机转向':mobile?'左滑比例转向':touch?'左手比例滑动转向 · 入弯按住漂移':'← → 转向 · 入弯按住空格漂移'):'漂移就绪';
  if(scene!=='replay'){
+ if(gyroOn||abs(ana)>.04){
+  let gw=96,gy=cy-36;rect(c-gw/2,gy-3,gw,5,'#ffffff26',2);rect(c-1,gy-5,2,9,white);
+  let gx=clamp(ana,-1,1)*(gw/2-4);rect(Math.min(c,c+gx),gy-3,Math.max(3,abs(gx)),5,gyroOn?cyan:warm,1);
+ }
  text(status,c,cy-21,mobile?13:16,boost||ready?cyan:holdingDrift?warm:white,'center');
  rect(c-bar/2,cy-2,bar,10,'#090824a6',3);
  rect(c-bar/2,cy-2,bar*(boost?clamp(s.boost/s.C.duration):s.phase?s.charge:0),10,boost||ready?cyan:warm,3);
  for(let k of [.4,.9])rect(c+(k-.5)*bar,cy-4,2,14,white,3);}
+ if(coachActive&&coachStep>0&&scene==='run'){
+  let cw=mobile?w*.90:430,chy=h*.235,cCol=coachStep===3?cyan:warm;
+  rect(c-cw/2,chy-22,cw,44,coachStep===3?'#08293ae8':'#241608eb',8);
+  rect(c-cw/2,chy-22,5,44,cCol,8);
+  let cMsg=coachStep===1?(touch?'首弯教学 ①：向右滑 + 按住【漂移】起漂！':'首弯教学 ①：按住 → 转向 +【空格】起漂！'):coachStep===2?'首弯教学 ②：稳住按住漂移… 看下方蓄力过 90%':(touch?'⚡ 首弯教学 ③：蓄满啦！松开【漂移】涡轮喷射！':'⚡ 首弯教学 ③：蓄满啦！松开【空格】涡轮喷射！');
+  text(cMsg,c,chy,mobile?14.5:17,cCol,'center');
+ }
  if(s.split>0&&t-s.marks[s.split-1]<2&&view.ghost){
  let splitTime=s.marks[s.split-1]-view.ghost.marks[s.split-1];
  text('S'+s.split+'   '+(splitTime>0?'+':'')+splitTime.toFixed(3),36,136,17,splitTime>0?warm:cyan)
@@ -1604,6 +1619,37 @@ function store(k,v){mem[k]=v;try{localStorage.setItem(rule+k,JSON.stringify(v))}
 function read(k,d){try{return mem[k]??JSON.parse(localStorage.getItem(rule+k))??d}catch{return d}}
 const pick=(a,n)=>Number.isInteger(a)&&a>=0&&a<n?a:0;
 let mode='home',s,ix=pick(read('route',0),5),seed=0,car=pick(read('car',0),3),look=read('look',[]),opponent=read('opponent','auto'),external=null,rec=null,replay=null,view,dtLeft=0,remain=0,oldTime=0,keys=new Set(),fingers=new Map(),before='home',beforePhoto,restore,drag=null,lastDrag=0,closeCam=!!read('cam',false),assist=read('assist',true)!==false,slow=0,fast=0;
+let touchSteer=0,pwmAcc=0,gyroOn=false,gyroSteer=0,gyroZero=null,gyroRaw=null,gyroSeen=false,gyroBound=false,coachActive=false,coachForce=false,coachStep=0,coachWait=0,coachDone=!!read('taught',0);
+function currentAnalogSteer(){return clamp(touchSteer+(gyroOn?gyroSteer:0),-1,1)}
+function updateSteerKnob(){
+ const k=$('steerKnob');if(k){k.style.transform='translateX('+(touchSteer*88).toFixed(1)+'%)';k.style.opacity=abs(touchSteer)>.04?'1':'.46'}
+}
+function syncGyroBtn(){const b=$('gyroBtn');if(!b)return;b.textContent=gyroOn?'陀螺 ✓':'陀螺仪';b.classList.toggle('on',gyroOn)}
+function handleOrientation(e){
+ let ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+ let v=ang===90?e.beta:(ang===-90||ang===270)?-e.beta:e.gamma;
+ if(v==null||!Number.isFinite(v))return;
+ gyroSeen=true;gyroRaw=v;if(gyroZero===null)gyroZero=v;
+ let d=clamp(v-gyroZero,-28,28);
+ gyroSteer=abs(d)<1.8?0:sign(d)*clamp((abs(d)-1.8)/19.5,0,1);
+}
+async function toggleGyro(recenterOnly=false){
+ if(recenterOnly&&gyroOn){gyroZero=gyroRaw;gyroSteer=0;toast('陀螺仪水平零点已校准');return}
+ if(gyroOn){gyroOn=false;gyroSteer=0;syncGyroBtn();toast('已关闭重力感应转向');return}
+ try{
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+   let perm=await DeviceOrientationEvent.requestPermission();
+   if(perm!=='granted'){toast('未授予动作与方向权限');return}
+  }
+ }catch{toast('当前浏览器环境暂不支持陀螺仪权限请求');return}
+ if(!gyroBound){window.addEventListener('deviceorientation',handleOrientation);gyroBound=true}
+ gyroZero=gyroRaw;gyroSteer=0;gyroOn=true;syncGyroBtn();
+ setTimeout(()=>{
+  if(gyroOn&&!gyroSeen){gyroOn=false;syncGyroBtn();toast('当前设备未检测到陀螺仪传感器，请使用键盘或触屏比例滑杆')}
+ },950);
+ if(gyroSeen)toast('已开启重力感应倾斜转向（再点可关闭）');
+}
+function startCoachRun(){coachForce=true;if(!assist)toggleAssist(false);choose(0);launch()}
 function syncAssistBtn(){const b=$('assistToggle');if(!b)return;b.textContent=assist?'轻松辅助 ✓':'街机原版';b.classList.toggle('arcade',!assist)}
 function toggleAssist(inRace=false){assist=!assist;store('assist',assist);syncAssistBtn();toast(assist?'已切换「轻松辅助」：入弯自动接漂 · 宽容反打 · 不易退赛':'已切换「街机原版」：硬核原汁原味操作');if(inRace)launch()}
 syncAssistBtn();
@@ -1621,10 +1667,10 @@ function makeView(car){
  return {garage:false,photo:false,dist:6.25,angle:-.75,pitch:.18,...paint(car),braking:false,close:closeCam,ghost:null,target:'',trails:[],smoke:[]}
 }
 
-function clearKeys(){keys.clear();fingers.clear();for(let b of document.querySelectorAll('.down'))b.classList.remove('down')}
+function clearKeys(){keys.clear();fingers.clear();touchSteer=0;pwmAcc=0;updateSteerKnob();for(let b of document.querySelectorAll('.down,.coach-pulse'))b.classList.remove('down','coach-pulse')}
 function state(m){
  mode=m;for(let k of ['home','photo','garage'])hide(k,k!==m);
- let run=['run','count','replay'].includes(m);hide('race',!run);hide('transport',m!=='replay');hide('touch',!touch||m==='replay');hide('sheet',m!=='modal');
+ let run=['run','count','replay'].includes(m);hide('race',!run);hide('transport',m!=='replay');hide('touch',!touch||m==='replay');hide('gyroBtn',(!touch&&!gyroOn)||m==='replay');hide('sheet',m!=='modal');
  if(!run)clearKeys();if(!run)ctx.clearRect(0,0,W,H);
  if(m!=='modal')clearTimeout(studioTimer);
  if(m!=='garage')html('garage','');if(m!=='modal')html('panel','');if(m!=='photo')html('photo','');if(m==='home')updateHome();
@@ -1676,8 +1722,8 @@ function guide(back){
  '<p>自动油门。<kbd>← →</kbd> 或 <kbd>A D</kbd> 转向，<kbd>↓</kbd> 或 <kbd>S</kbd> 刹车。手机触控垫支持<b>拇指直接左右滑动切换方向/刹车与漂移</b>，无需抬手。右上角可一键切换<b>轻松辅助 / 街机原版</b>。</p>'+
  '<h3>漂移与涡轮</h3><p>车速超过 101 km/h，入弯同向打方向并按住 <kbd>空格</kbd>。方向可短暂回正。蓄满 40% 松开漂移键加速，90% 以上获完美出弯。持续反打或刹车会取消蓄力。加速结束后冷却 0.66 秒。</p>'+
  '<h3>节拍公路</h3><p>蓄到 90% 后，在两侧节拍标记汇合的瞬间松开空格，合拍出弯额外加速 0.42 秒。分岔靠左上桥，靠右选近道或维修。近道入口尽量降至 169 km/h 以下。穿门、贴身超车、漂移出弯会逐层加入贝斯、琶音、主奏。重撞会清掉这三层。起跳时无法转向，提前摆正车身。</p><h3>蓝门与超车</h3><p>计时和单挑的蓝门在受损后恢复 1 格耐久，每场最多修复 2 次。穿门和贴身超车可续连击，只有漂移能触发涡轮。撞墙或追尾损失耐久并清空连击，耐久归零退赛。每次挑战限时 5 分钟。</p>'+
- '<p><kbd>N</kbd> 四车长途　<kbd>E</kbd> 首页作曲　<kbd>T</kbd> 回放接管　<kbd>P</kbd> 暂停　<kbd>R</kbd> 重开　<kbd>C</kbd> 切镜头　<kbd>G</kbd> 摄影　<kbd>M</kbd> 声音　<kbd>F</kbd> 全屏</p>'+row(['got','知道了','primary']),back);
- on('got',back)
+ '<p><kbd>N</kbd> 四车长途　<kbd>E</kbd> 首页作曲　<kbd>T</kbd> 回放接管　<kbd>P</kbd> 暂停　<kbd>R</kbd> 重开　<kbd>C</kbd> 切镜头　<kbd>G</kbd> 摄影　<kbd>M</kbd> 声音　<kbd>F</kbd> 全屏</p>'+row(['coachGo','首弯实操教学','aqua'],['got','知道了','primary']),back);
+ on('coachGo',startCoachRun);on('got',back)
 }
 function download(blob,name){
  let link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
@@ -1767,7 +1813,10 @@ function launch(obj=null){
  }else{
  let [other,name]=rival();
  if(other&&(!s.cpu||external))try{view.ghost=validate(other);view.target=name}catch{toast('对手记录无效，将单独发车')}
- rec={rule,id:ix,seed,car,plan,tune:s.tune,...paint(car),...(useEz?{ez:1}:{}),tape:[],time:0};remain=2.8;state('count');fx('tick')
+ rec={rule,id:ix,seed,car,plan,tune:s.tune,...paint(car),...(useEz?{ez:1}:{}),tape:[],time:0};remain=2.8;
+ coachActive=coachForce||(!coachDone&&!external&&!s.cpu&&ix===0&&!seed&&!plan);
+ coachForce=false;coachStep=0;coachWait=0;if(gyroOn)gyroZero=gyroRaw;
+ state('count');fx('tick')
  }
  oldTime=performance.now();hide('flash')
  }catch{state('home');toast('回放载入失败')}
@@ -1775,8 +1824,9 @@ function launch(obj=null){
 function pause(){
  before=mode;let res=()=>state(before);
  dialog('PIT STOP　／　'+fmt(s.t),'已暂停','<p>'+s.track.r.tip+'<br>当前手感：<b class="aqua">'+(s.ez?'轻松辅助（自动接漂·护栏缓冲）':'街机原版（硬核判定）')+'</b><br>本场任务　'+s.track.r.mission+'　·　当前 '+s[s.track.r.field]+'</p>'+row(['resume','继续','primary'],['retry','重新开始'],['back','回首页'])+
- row(['toggleEz',assist?'切至街机原版':'切至轻松辅助'],['camera','切换镜头'],['shoot','摄影模式'],['help','指南']),res);
- on('resume',res);on('retry',()=>launch(replay?rec:null));on('back',()=>state('home'));on('toggleEz',()=>toggleAssist(true));on('camera',()=>{camera();res()});on('shoot',photo);on('help',()=>guide(pauseRestore))
+ row(['toggleEz',assist?'切至街机原版':'切至轻松辅助'],['gyroPause',gyroOn?'关闭陀螺仪':'开启陀螺仪'],['coachPause','首弯教学'])+
+ row(['camera','切换镜头'],['shoot','摄影模式'],['help','指南']),res);
+ on('resume',res);on('retry',()=>launch(replay?rec:null));on('back',()=>state('home'));on('toggleEz',()=>toggleAssist(true));on('gyroPause',()=>{toggleGyro();res()});on('coachPause',startCoachRun);on('camera',()=>{camera();res()});on('shoot',photo);on('help',()=>guide(pauseRestore))
 }
 function pauseRestore(){mode=before;pause()}
 function finish(){
@@ -1994,13 +2044,28 @@ async function fullscreen(){
 }
 on('prev',()=>choose(ix-1));on('next',()=>choose(ix+1));on('start',()=>launch());
 on('season',season);on('trackInfo',season);on('duel',duel);on('toGarage',garage);on('guide',()=>guide(()=>state('home')));
-on('full',fullscreen);on('sound',soundToggle);on('pauseBtn',pause);on('assistToggle',()=>toggleAssist(false));
+on('full',fullscreen);on('sound',soundToggle);on('pauseBtn',pause);on('assistToggle',()=>toggleAssist(false));on('gyroBtn',()=>toggleGyro(false));
 window.addEventListener('pointerdown',e=>{
  if(e.target.closest('button')&&!e.target.closest('#touch')){audioInit();fx('select')}
 });
 function syncTouchLights(){
  let active=0;for(let n of fingers.values())active|=n;
+ let ana=currentAnalogSteer();
+ if(ana<-.14)active|=1;else if(ana>.14)active|=2;
  for(let b of document.querySelectorAll('#touch [data-bit]'))b.classList.toggle('down',!!(active&(+b.dataset.bit)));
+ updateSteerKnob();
+}
+function bindAnalogSteerPad(){
+ const pad=$('steerPad');if(!pad)return;
+ let activeId=null;
+ const update=(e)=>{
+  const r=pad.getBoundingClientRect(),raw=clamp((e.clientX-(r.left+r.width*.5))/(r.width*.36),-1,1);
+  touchSteer=abs(raw)<.07?0:sign(raw)*Math.pow((abs(raw)-.07)/.93,1.12);
+  syncTouchLights();
+ };
+ pad.onpointerdown=e=>{e.preventDefault();if(!ac||ac.state==='suspended')audioInit();activeId=e.pointerId;try{pad.setPointerCapture(e.pointerId)}catch{}update(e)};
+ pad.onpointermove=e=>{if(e.pointerId===activeId||pad.hasPointerCapture(e.pointerId)){e.preventDefault();update(e)}};
+ pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{if(activeId===null||e.pointerId===activeId){activeId=null;touchSteer=0;syncTouchLights()}};
 }
 function bindSlidePad(padId,leftBit,rightBit,deadPx){
  const pad=$(padId);if(!pad)return;
@@ -2014,13 +2079,22 @@ function bindSlidePad(padId,leftBit,rightBit,deadPx){
  pad.onpointermove=e=>{if(fingers.has(e.pointerId)||pad.hasPointerCapture(e.pointerId)){e.preventDefault();update(e)}};
  pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{fingers.delete(e.pointerId);syncTouchLights()};
 }
-bindSlidePad('steerPad',1,2,6);
+bindAnalogSteerPad();
 bindSlidePad('actPad',4,8,4);
-function controls(){
- let bits=0;
- for(let code of keys)bits|=({ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,KeyS:4,ArrowDown:4,Space:8})[code]||0;
- for(let n of fingers.values())bits|=n;
- if((bits&3)===3)bits-=3;return bits
+function controls(tickPwm=false){
+ let kb=0,bits=0;
+ for(let code of keys)kb|=({ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,KeyS:4,ArrowDown:4,Space:8})[code]||0;
+ bits|=kb&12;
+ for(let n of fingers.values())bits|=n&12;
+ let kbSteer=kb&3;if(kbSteer===3)kbSteer=0;
+ if(kbSteer){bits|=kbSteer;if(tickPwm)pwmAcc=0;return bits}
+ let ang=currentAnalogSteer();
+ if(!tickPwm){if(ang<-.14)bits|=1;else if(ang>.14)bits|=2;return bits}
+ if(s&&s.phase&&abs(ang)>.22&&sign(ang)===s.phase)ang=s.phase;
+ if(abs(ang)>=.95){bits|=ang<0?1:2}
+ else if(abs(ang)<.05){pwmAcc=0}
+ else{pwmAcc+=abs(ang);if(pwmAcc>=1){pwmAcc-=1;bits|=ang<0?1:2}}
+ return bits
 }
 const driving=()=>mode==='run'||mode==='replay'||mode==='count';
 window.onkeydown=e=>{
@@ -2107,10 +2181,37 @@ function animate(now){
  let n=Math.ceil(remain);remain-=dt;
  if(remain<=0){state('run');fx('go')}else if(n!==Math.ceil(remain))fx('tick')
  }else if(mode==='run'||mode==='replay'){
- dtLeft+=dt*(mode==='replay'?frozen||seeking?0:replaySpeed:1);while(dtLeft>=step&&!s.end){
- let bits=replay?replay.bits[s.n]:controls();
+ let coachScale=1;
+ if(coachActive&&mode==='run'&&s&&!s.end){
+  const driftBtn=document.querySelector('#actPad [data-bit="8"]');
+  if(s.slides>=1&&s.boost>0){
+   coachActive=false;coachDone=true;coachStep=0;store('taught',1);
+   if(driftBtn)driftBtn.classList.remove('coach-pulse');
+   try{navigator.vibrate?.(25)}catch{}
+   toast('🎉 完美出弯！已掌握漂移蓄力与喷射节奏');
+  }else if(s.z>980){
+   coachActive=false;coachStep=0;if(driftBtn)driftBtn.classList.remove('coach-pulse');
+  }else if(s.phase&&s.charge>=.85){
+   if(coachStep!==3){coachStep=3;coachWait=0;try{navigator.vibrate?.(14)}catch{}}
+   coachWait+=dt;coachScale=coachWait<1.45?.55:1;
+   if(driftBtn)driftBtn.classList.add('coach-pulse');
+  }else if(s.phase){
+   coachStep=2;coachWait=0;coachScale=.78;
+   if(driftBtn)driftBtn.classList.remove('coach-pulse');
+  }else if(s.z>82&&abs(s.track.cur(s.z+26))>.28&&s.v>22){
+   if(coachStep!==1){coachStep=1;coachWait=0}
+   coachWait+=dt;coachScale=coachWait<2.3?.56:1;
+   if(driftBtn)driftBtn.classList.add('coach-pulse');
+  }else{
+   coachStep=0;if(driftBtn)driftBtn.classList.remove('coach-pulse');
+  }
+ }
+ dtLeft+=dt*(mode==='replay'?frozen||seeking?0:replaySpeed:coachScale);while(dtLeft>=step&&!s.end){
+ let bits=replay?replay.bits[s.n]:controls(true);
  if(!replay&&!training)record(rec.tape,bits);
- advance(bits);dtLeft-=step
+ let prevBoost=s.boost;
+ advance(bits);dtLeft-=step;
+ if(!replay&&prevBoost<=0&&s.boost>0){try{navigator.vibrate?.(18)}catch{}}
  }}
  drawWorld(s,view);
  if(driving()){
